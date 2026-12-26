@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AutoSense AI — Functional Bay Blueprint &amp; Engineering Spec</title>
+  <link rel="stylesheet" href="blueprint.css" />
+</head>
+<body>
+  <div class="bp-shell">
+    <!-- Header -->
+    <header class="bp-topbar">
+      <div class="bp-brand">
+        <a href="index.html" class="back-link" title="Return to live simulator">← Live Simulator</a>
+        <div class="bp-divider"></div>
+        <div>
+          <h1 class="bp-title">AutoSense <span class="accent">Blueprint</span> <span class="rev-tag">REV 2.4</span></h1>
+          <div class="bp-sub">Functional Architectural, Sensor, Robotics, Power &amp; Network Plan</div>
+        </div>
+      </div>
+
+      <div class="bp-presets" role="group" aria-label="Bay footprint preset">
+        <span class="preset-label">Bay Space:</span>
+        <button class="preset-btn" data-preset="compact">Compact 10×6m</button>
+        <button class="preset-btn active" data-preset="standard">Standard 12×7.5m</button>
+        <button class="preset-btn" data-preset="fleet">Fleet 15×9m</button>
+      </div>
+
+      <div class="bp-actions">
+        <button id="btnExportBomCsv" class="bp-btn">Export BOM CSV</button>
+        <button id="btnExportSpecJson" class="bp-btn">Export Spec JSON</button>
+        <button id="btnPrintBp" class="bp-btn bp-btn-primary">Print / PDF</button>
+      </div>
+    </header>
+
+    <!-- Engineering KPI Strip -->
+    <section class="bp-kpis">
+      <div class="bp-kpi">
+        <span class="k">Footprint / Volume</span>
+        <strong id="kpiArea">90.0 m² · 342 m³</strong>
+      </div>
+      <div class="bp-kpi">
+        <span class="k">E-Van Clearances (L/S/H)</span>
+        <strong id="kpiClear">3.2m / 2.7m / 1.35m</strong>
+      </div>
+      <div class="bp-kpi">
+        <span class="k">Space Compliance</span>
+        <strong id="kpiComp" class="ok">PASS</strong>
+      </div>
+      <div class="bp-kpi">
+        <span class="k">Peak / Cont. Load</span>
+        <strong id="kpiPower">17.8 / 11.0 kW</strong>
+      </div>
+      <div class="bp-kpi">
+        <span class="k">Recommended Feed</span>
+        <strong id="kpiBreaker">40A 3Φ</strong>
+      </div>
+      <div class="bp-kpi">
+        <span class="k">Est. Turnkey CapEx</span>
+        <strong id="kpiCost" class="cyan">$203,600</strong>
+      </div>
+    </section>
+
+    <!-- Main CAD Workspace -->
+    <main class="bp-main">
+      <!-- Left: Layers & Drafting Controls -->
+      <aside class="bp-panel bp-layers">
+        <div class="bp-panel-head">Layers &amp; Overlays</div>
+        <div class="layer-list">
+          <label class="layer-item">
+            <input type="checkbox" data-layer="arch" checked />
+            <span class="swatch" style="background:#cbd5e1"></span>
+            <span>Architecture &amp; Structure</span>
+          </label>
+          <label class="layer-item">
+            <input type="checkbox" data-layer="sensors" checked />
+            <span class="swatch" style="background:#22d3ee"></span>
+            <span>Sensors &amp; Gantry</span>
+          </label>
+          <label class="layer-item">
+            <input type="checkbox" data-layer="robotics" checked />
+            <span class="swatch" style="background:#818cf8"></span>
+            <span>Robotics &amp; Actuators</span>
+          </label>
+          <label class="layer-item">
+            <input type="checkbox" data-layer="power" checked />
+            <span class="swatch" style="background:#f59e0b"></span>
+            <span>Power, HV &amp; Safety</span>
+          </label>
+          <label class="layer-item">
+            <input type="checkbox" data-layer="network" checked />
+            <span class="swatch" style="background:#34d399"></span>
+            <span>Network &amp; Edge AI</span>
+          </label>
+        </div>
+
+        <div class="bp-panel-head" style="margin-top:6px">Drafting Options</div>
+        <div class="layer-list">
+          <label class="layer-item">
+            <input type="checkbox" id="optDims" checked />
+            <span>Metric Dimensions</span>
+          </label>
+          <label class="layer-item">
+            <input type="checkbox" id="optFov" checked />
+            <span>Sensor FoV Cones</span>
+          </label>
+          <label class="layer-item">
+            <input type="checkbox" id="optReach" checked />
+            <span>Robotic Reach Radii</span>
+          </label>
+          <label class="layer-item">
+            <input type="checkbox" id="optVehicle" checked />
+            <span>Vehicle Envelope (E-Van)</span>
+          </label>
+          <label class="layer-item">
+            <input type="checkbox" id="optLabels" checked />
+            <span>Component Callouts</span>
+          </label>
+        </div>
+
+        <div class="bp-panel-head" style="margin-top:6px">Suitability Summary</div>
+        <div class="suit-box" id="suitBox"></div>
+      </aside>
+
+      <!-- Center: CAD Canvas Stage -->
+      <section class="bp-panel bp-stage-panel">
+        <div class="stage-toolbar">
+          <div class="view-switch" role="group" aria-label="Blueprint view">
+            <button class="view-btn active" data-view="plan">Floor Plan (Top-Down)</button>
+            <button class="view-btn" data-view="elevation">Side Elevation (Section A–A)</button>
+          </div>
+          <div class="zoom-controls">
+            <button id="btnZoomOut" class="icon-btn" title="Zoom out">−</button>
+            <span id="zoomLabel" class="zoom-label">100%</span>
+            <button id="btnZoomIn" class="icon-btn" title="Zoom in">+</button>
+            <button id="btnZoomReset" class="bp-btn">Fit View</button>
+          </div>
+        </div>
+        <div class="bp-canvas-wrap" id="bpCanvasWrap">
+          <canvas id="bpCanvas" aria-label="Interactive AutoSense AI architectural CAD blueprint"></canvas>
+          <div id="bpTooltip" class="bp-tooltip" hidden></div>
+        </div>
+        <div class="stage-foot">
+          <span>Scroll to zoom • Drag to pan • Click any fixture, sensor, robot, or panel for full engineering spec</span>
+          <span id="coordReadout" class="coord-readout">X: — m, Y: — m</span>
+        </div>
+      </section>
+
+      <!-- Right: Component Spec Sheet Inspector -->
+      <aside class="bp-panel bp-inspector">
+        <div class="bp-panel-head">Component Specification</div>
+        <div id="specInspector" class="spec-body">
+          <div class="spec-empty">
+            Click any element on the blueprint (sensor, robotic arm, gantry, pit, E-Stop, power panel, Edge AI rack, or door) to inspect mounting coordinates, wiring, power draw, clearances, and safety interlocks.
+          </div>
+        </div>
+      </aside>
+    </main>
+
+    <!-- Bottom Tabs: System Architecture & BOM -->
+    <section class="bp-panel bp-bottom">
+      <div class="bottom-tabs">
+        <button class="btab active" data-btab="bom">Bill of Materials &amp; Power Schedule</button>
+        <button class="btab" data-btab="arch">System &amp; Control Architecture</button>
+        <button class="btab" data-btab="safety">Safety Interlocks &amp; Installation Checklist</button>
+      </div>
+
+      <div class="bottom-content">
+        <!-- BOM Tab -->
+        <div class="bview active" id="btabBom">
+          <div class="bom-toolbar">
+            <div class="bom-filters">
+              <button class="fbtn active" data-bfilter="all">All</button>
+              <button class="fbtn" data-bfilter="arch">Architecture</button>
+              <button class="fbtn" data-bfilter="sensors">Sensors</button>
+              <button class="fbtn" data-bfilter="robotics">Robotics</button>
+              <button class="fbtn" data-bfilter="power">Power &amp; Safety</button>
+              <button class="fbtn" data-bfilter="network">Network</button>
+            </div>
+            <span id="bomSummaryText" class="bom-summary"></span>
+          </div>
+          <div class="table-wrap">
+            <table class="bom-table">
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Component</th>
+                  <th>Layer</th>
+                  <th>Qty</th>
+                  <th>Mount / Zone</th>
+                  <th>Protocol</th>
+                  <th>Power (W)</th>
+                  <th>Est. Cost</th>
+                </tr>
+              </thead>
+              <tbody id="bomBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Architecture Tab -->
+        <div class="bview" id="btabArch">
+          <div class="arch-flow" id="archFlow"></div>
+          <div class="arch-notes">
+            <div class="note-card">
+              <h4>Deterministic Motion Plane</h4>
+              <p>Overhead gantry, 4 robotic arms, and wheel dyno rollers communicate over isolated <b>EtherCAT (1 kHz)</b> managed by the SIL-3 Safety PLC.</p>
+            </div>
+            <div class="note-card">
+              <h4>High-Bandwidth Sensor Plane</h4>
+              <p>LiDAR, stereo cameras, and dual LWIR thermal imagers stream over dedicated <b>GigE Vision / PoE+</b> VLAN directly into the local Dual-GPU Edge AI rack.</p>
+            </div>
+            <div class="note-card">
+              <h4>Vehicle &amp; Cloud Bridge</h4>
+              <p>Vehicle diagnostics run over galvanically isolated <b>DoIP / CAN-FD</b> via MQTT. Only signed service certificates and anonymized telemetry sync out over TLS 1.3.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Safety Tab -->
+        <div class="bview" id="btabSafety">
+          <div class="safety-grid">
+            <div class="note-card">
+              <h4>Hardwired E-Stop &amp; STO Chain</h4>
+              <ul>
+                <li>4 latching mushroom E-Stops wired dual-channel directly to motor Safe Torque Off (STO) relays.</li>
+                <li>Independent of software/OS crashes (Category 4 / PLe compliance).</li>
+                <li>Entry/exit light curtains halt door &amp; gantry motion within 40 ms.</li>
+              </ul>
+            </div>
+            <div class="note-card">
+              <h4>EV High-Voltage Protection</h4>
+              <ul>
+                <li>Dedicated HV lockout padlock station, insulated rescue hook &amp; Class 0 gloves.</li>
+                <li>Equipotential floor grounding bus bonded to main 400V Type B RCD/GFCI panel.</li>
+                <li>Off-gas (HF/CO) + IR flame rate-of-rise triggers FK-5-1-12 clean agent + EV deluge stub.</li>
+              </ul>
+            </div>
+            <div class="note-card">
+              <h4>Civil &amp; Site Pre-Requirements</h4>
+              <ul>
+                <li>Reinforced concrete slab ≥ 180 mm thick, flatness ±3 mm/3 m, static load 4.5 t/axle.</li>
+                <li>Recessed optical pit (5.2 × 1.25 × 0.9 m) with oil-water separator drain &amp; sump sensor.</li>
+                <li>Clean dry compressed air / N₂ line (6 bar), 400V 3Φ feed &amp; 12 ACH exhaust ducting.</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script src="blueprint-data.js"></script>
+  <script src="blueprint.js"></script>
+</body>
+</html>

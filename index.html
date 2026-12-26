@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AutoSense AI — Automated Sensor Garage</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Command Header -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 32 32" width="24" height="24" fill="none">
+            <rect x="2" y="2" width="28" height="28" rx="7" stroke="currentColor" stroke-width="2" opacity="0.45"/>
+            <path d="M8 20L10.5 12H21.5L24 20" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+            <circle cx="11.5" cy="20.5" r="2.2" fill="currentColor"/>
+            <circle cx="20.5" cy="20.5" r="2.2" fill="currentColor"/>
+            <path d="M6 15.5H26" stroke="#22d3ee" stroke-width="1.5" stroke-dasharray="2 2"/>
+            <circle cx="16" cy="8.5" r="1.8" fill="#22d3ee"/>
+          </svg>
+        </div>
+        <div>
+          <h1 class="brand-title">AutoSense <span class="accent">AI</span></h1>
+          <div class="brand-sub">Automated Sensor Garage &amp; Robotics Bay 01</div>
+        </div>
+      </div>
+
+      <div class="vehicle-picker-wrap">
+        <label class="field-label" for="vehicleSelect">Active Vehicle</label>
+        <div class="select-row">
+          <select id="vehicleSelect" aria-label="Select vehicle in bay"></select>
+          <span id="vehicleBadge" class="chip chip-ev">EV</span>
+        </div>
+      </div>
+
+      <div class="phase-indicator" id="phaseIndicator" role="status" aria-live="polite">
+        <span class="phase-dot" id="phaseDot"></span>
+        <div class="phase-text">
+          <div class="phase-label" id="phaseLabel">BAY READY</div>
+          <div class="phase-detail" id="phaseDetail">Awaiting automated scan command</div>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <a href="blueprint.html" class="btn btn-ghost" title="Open interactive CAD blueprint, elevations &amp; BOM">📐 Blueprint</a>
+        <div class="speed-group" role="group" aria-label="Simulation speed">
+          <button class="speed-btn active" data-speed="1">1×</button>
+          <button class="speed-btn" data-speed="2">2×</button>
+          <button class="speed-btn" data-speed="4">4×</button>
+        </div>
+        <button id="btnEStop" class="btn btn-estop" title="Emergency Stop Safety Interlock (E)">
+          <span class="estop-icon">■</span> E-STOP
+        </button>
+      </div>
+    </header>
+
+    <!-- Primary KPI & Pipeline Strip -->
+    <section class="pipeline-bar">
+      <div class="pipeline-steps" id="pipelineSteps">
+        <div class="pipe-step" data-step="enter"><span class="pipe-num">1</span><span class="pipe-name">Bay Entry</span></div>
+        <div class="pipe-conn"></div>
+        <div class="pipe-step" data-step="scan"><span class="pipe-num">2</span><span class="pipe-name">Sensor Sweep</span></div>
+        <div class="pipe-conn"></div>
+        <div class="pipe-step" data-step="diagnose"><span class="pipe-num">3</span><span class="pipe-name">AI Diagnosis</span></div>
+        <div class="pipe-conn"></div>
+        <div class="pipe-step" data-step="resolve"><span class="pipe-num">4</span><span class="pipe-name">Auto-Resolve</span></div>
+        <div class="pipe-conn"></div>
+        <div class="pipe-step" data-step="verify"><span class="pipe-num">5</span><span class="pipe-name">Verify &amp; Clear</span></div>
+      </div>
+
+      <div class="kpi-strip">
+        <div class="kpi-card">
+          <span class="kpi-label">Health Score</span>
+          <span class="kpi-value" id="kpiHealth">—</span>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">Active Faults</span>
+          <span class="kpi-value kpi-fault" id="kpiFaults">0</span>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">Resolved</span>
+          <span class="kpi-value kpi-ok" id="kpiResolved">0</span>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">Sensors Online</span>
+          <span class="kpi-value kpi-cyan" id="kpiSensors">8/8</span>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">Bay Safety</span>
+          <span class="kpi-value kpi-ok" id="kpiSafety">LOCKED</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Main Workspace Grid -->
+    <main class="workspace">
+      <!-- Left / Center: Animated Automated Sensor Garage Bay -->
+      <section class="panel bay-panel">
+        <div class="panel-header">
+          <div class="panel-title-row">
+            <h2>Live Sensor Bay — Top-Down Twin</h2>
+            <span class="bay-meta" id="bayMeta">LiDAR • Thermal IR • Acoustic • OBD-II • Brake/Tire • Vibration</span>
+          </div>
+          <div class="view-controls-row">
+            <div class="view-modes" role="group" aria-label="2D or 3D bay view">
+              <button class="dim-btn" data-dim="2d">2D Top</button>
+              <button class="dim-btn active" data-dim="3d">3D View</button>
+            </div>
+            <div class="view-modes" role="group" aria-label="Sensor overlay mode">
+              <button class="mode-btn active" data-mode="standard">Standard</button>
+              <button class="mode-btn" data-mode="thermal">Thermal IR</button>
+              <button class="mode-btn" data-mode="xray">X-Ray</button>
+              <button class="mode-btn" data-mode="lidar">LiDAR Mesh</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Progress Dock Bar (never overlaps bay sensors) -->
+        <div class="scan-progress-pill" id="progressPill" hidden>
+          <div class="pill-top">
+            <span id="progressTitle">Scanning vehicle...</span>
+            <span id="progressPct">0%</span>
+          </div>
+          <div class="progress-track">
+            <div class="progress-fill" id="progressFill"></div>
+          </div>
+          <div class="pill-sub" id="progressSub">Initializing overhead gantry</div>
+        </div>
+
+        <div class="bay-stage" id="bayStage">
+          <canvas id="bayCanvas" aria-label="Interactive automated sensor garage bay visualization"></canvas>
+
+          <!-- 3D Camera Preset Strip -->
+          <div class="cam-presets" id="camPresets" role="group" aria-label="3D camera presets">
+            <button class="cam-btn active" data-cam="orbit">3D Orbit</button>
+            <button class="cam-btn" data-cam="front">Front 3/4</button>
+            <button class="cam-btn" data-cam="side">Side</button>
+            <button class="cam-btn" data-cam="top">Top</button>
+            <button class="cam-btn" data-cam="spin">↻ Auto-Rotate</button>
+          </div>
+
+          <!-- Floating bay action overlay (bottom-left) -->
+          <div class="bay-controls-bar">
+            <button id="btnFullAuto" class="btn btn-primary" title="Scan, diagnose, resolve all issues, and verify automatically">
+              ⚡ Full Auto Cycle
+            </button>
+            <button id="btnScan" class="btn btn-secondary" title="Run automated sensor sweep (S)">
+              ◎ Run Scan
+            </button>
+            <button id="btnResolveAll" class="btn btn-emerald" disabled title="Automatically resolve all detected issues (R)">
+              ✓ Resolve All
+            </button>
+            <button id="btnPause" class="btn btn-ghost" disabled title="Pause or resume simulation (Space)">
+              ❚❚ Pause
+            </button>
+            <button id="btnInjectFault" class="btn btn-ghost" title="Inject a fault into the vehicle to test detection and auto-repair">
+              + Inject Fault
+            </button>
+            <button id="btnResetBay" class="btn btn-ghost" title="Reset vehicle scenario">
+              ↺ Reset
+            </button>
+          </div>
+
+          <!-- Floating Canvas Tooltip -->
+          <div class="bay-tooltip" id="bayTooltip" hidden></div>
+        </div>
+
+        <div class="bay-legend">
+          <span class="legend-item"><i class="dot dot-cyan"></i> Active Sensor Beam</span>
+          <span class="legend-item"><i class="dot dot-green"></i> Nominal</span>
+          <span class="legend-item"><i class="dot dot-amber"></i> Warning</span>
+          <span class="legend-item"><i class="dot dot-red"></i> Critical Fault</span>
+          <span class="legend-item"><i class="dot dot-indigo"></i> Robotic Arm / Repair Active</span>
+          <span class="legend-hint">Click any fault hotspot or sensor pod to inspect</span>
+        </div>
+      </section>
+
+      <!-- Right Sidebar: Diagnostics & Automated Resolution Inspector -->
+      <aside class="panel side-panel">
+        <div class="side-tabs">
+          <button class="side-tab active" data-side="issues">
+            Diagnostics <span class="tab-count" id="issuesTabCount">0</span>
+          </button>
+          <button class="side-tab" data-side="inspector">
+            Detail Inspector
+          </button>
+          <button class="side-tab" data-side="vehicle">
+            Vehicle Spec
+          </button>
+        </div>
+
+        <div class="side-body">
+          <!-- Tab 1: Issues & Automated Repair Queue -->
+          <div class="side-view active" id="sideIssues">
+            <div class="side-toolbar">
+              <span id="issuesSummary">Run a sensor sweep to identify issues.</span>
+              <button id="btnVerifyNow" class="mini-btn" disabled>Re-Scan Verify</button>
+            </div>
+            <div class="issues-list" id="issuesList"></div>
+          </div>
+
+          <!-- Tab 2: Selected Fault or Sensor Inspector -->
+          <div class="side-view" id="sideInspector">
+            <div id="inspectorContent" class="inspector-empty">
+              Select a detected fault or click a sensor pod in the bay to inspect live telemetry, root-cause analysis, and robotic repair sequence.
+            </div>
+          </div>
+
+          <!-- Tab 3: Vehicle Spec & System Health -->
+          <div class="side-view" id="sideVehicle">
+            <div id="vehicleSpecContent"></div>
+          </div>
+        </div>
+      </aside>
+    </main>
+
+    <!-- Bottom Multi-Tab Telemetry & Logs Drawer -->
+    <section class="panel bottom-panel">
+      <div class="bottom-header">
+        <div class="bottom-tabs">
+          <button class="bottom-tab active" data-bottom="telemetry">Live Telemetry</button>
+          <button class="bottom-tab" data-bottom="sensors">Sensor Matrix (8)</button>
+          <button class="bottom-tab" data-bottom="logs">Event &amp; Audit Log <span class="tab-count" id="logCount">0</span></button>
+          <button class="bottom-tab" data-bottom="report">Service Report</button>
+        </div>
+        <div class="bottom-actions">
+          <span class="live-pill"><i class="live-dot"></i> 10 Hz Sim Stream</span>
+          <button id="btnExportJson" class="mini-btn">Export JSON</button>
+          <button id="btnPrintReport" class="mini-btn">Print Report</button>
+        </div>
+      </div>
+
+      <div class="bottom-body">
+        <!-- Telemetry Tab -->
+        <div class="bottom-view active" id="bottomTelemetry">
+          <div class="telemetry-grid">
+            <div class="chart-card">
+              <div class="chart-head">
+                <span class="chart-title" id="chartTitleA">Thermal &amp; Powertrain Trend</span>
+                <span class="chart-val" id="chartValA">—</span>
+              </div>
+              <canvas id="chartPrimary" class="telemetry-canvas"></canvas>
+            </div>
+            <div class="chart-card">
+              <div class="chart-head">
+                <span class="chart-title">Chassis Vibration RMS &amp; Acoustic dB</span>
+                <span class="chart-val" id="chartValB">—</span>
+              </div>
+              <canvas id="chartVibration" class="telemetry-canvas"></canvas>
+            </div>
+            <div class="chart-card chart-card-compact">
+              <div class="chart-head">
+                <span class="chart-title">Tire Pressure Array (PSI)</span>
+                <span class="chart-val" id="chartValTire">Spec 35–38 PSI</span>
+              </div>
+              <div class="tire-gauges" id="tireGauges"></div>
+            </div>
+            <div class="chart-card chart-card-compact">
+              <div class="chart-head">
+                <span class="chart-title">Electrical / Energy Bus</span>
+                <span class="chart-val" id="chartValBus">—</span>
+              </div>
+              <div class="bus-metrics" id="busMetrics"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Sensor Matrix Tab -->
+        <div class="bottom-view" id="bottomSensors">
+          <div class="sensor-matrix" id="sensorMatrix"></div>
+        </div>
+
+        <!-- Event Log Tab -->
+        <div class="bottom-view" id="bottomLogs">
+          <div class="log-toolbar">
+            <div class="log-filters">
+              <button class="filter-btn active" data-filter="all">All</button>
+              <button class="filter-btn" data-filter="scan">Scan</button>
+              <button class="filter-btn" data-filter="diag">Diagnosis</button>
+              <button class="filter-btn" data-filter="repair">Repair</button>
+              <button class="filter-btn" data-filter="safety">Safety</button>
+            </div>
+            <button id="btnClearLogs" class="mini-btn">Clear Log</button>
+          </div>
+          <div class="log-list" id="logList"></div>
+        </div>
+
+        <!-- Service Report Tab -->
+        <div class="bottom-view" id="bottomReport">
+          <div id="reportContent" class="report-content"></div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Fault Injection Modal -->
+  <div class="modal-backdrop" id="faultModal" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="faultModalTitle">
+      <div class="modal-head">
+        <div>
+          <h3 id="faultModalTitle">Inject Simulated Vehicle Fault</h3>
+          <p class="modal-sub">Add a realistic anomaly compatible with the active vehicle to test sensor detection &amp; robotic resolution.</p>
+        </div>
+        <button id="btnCloseModal" class="icon-close" aria-label="Close modal">✕</button>
+      </div>
+      <div class="modal-body" id="faultCatalogList"></div>
+      <div class="modal-foot">
+        <button id="btnInjectRandom" class="btn btn-secondary">Inject Random Fault</button>
+        <button id="btnDoneModal" class="btn btn-primary">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- E-Stop Overlay Banner -->
+  <div class="estop-banner" id="estopBanner" hidden>
+    <div class="estop-banner-inner">
+      <div class="estop-title">⚠ EMERGENCY STOP ENGAGED</div>
+      <p>All robotic arms, overhead gantry motion, and automated fluid/pressure rigs are halted and locked safe.</p>
+      <button id="btnReleaseEStop" class="btn btn-emerald">Clear Safety Interlock &amp; Resume</button>
+    </div>
+  </div>
+
+  <!-- Toast Stack -->
+  <div class="toast-stack" id="toastStack" aria-live="polite"></div>
+
+  <script src="data.js"></script>
+  <script src="bay-renderer.js"></script>
+  <script src="bay-3d.js"></script>
+  <script src="charts.js"></script>
+  <script src="engine.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
